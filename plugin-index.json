@@ -1,0 +1,92 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Obscura plugins",
+    "zh": "Obscura 插件"
+  },
+  "description": {
+    "en": "DeepSeek Harness search and reader plugins with an Obscura fallback.",
+    "zh": "为 DeepSeek Harness 提供搜索与网页读取，并在需要时回退 Obscura。"
+  },
+  "metadata": {
+    "categories": {},
+    "labels": {},
+    "sortKeys": {}
+  },
+  "plugins": [
+    {
+      "name": "dsh-obscura-search",
+      "title": {
+        "en": "Obscura search",
+        "zh": "Obscura 搜索"
+      },
+      "description": {
+        "en": "Multi-engine web search with an Obscura fallback.",
+        "zh": "多引擎搜索，人机验证时回退 Obscura。"
+      },
+      "author": "AliceSync",
+      "homepage": "https://github.com/AliceSync/dsh_search_by_obscura",
+      "repository": {
+        "url": "https://github.com/AliceSync/dsh_search_by_obscura"
+      },
+      "metadata": {
+        "keywords": [
+          "dsh-plugin",
+          "deepseek-harness",
+          "web-search",
+          "obscura",
+          "proxy"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796281134,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/AliceSync/dsh_search_by_obscura",
+            "commit": "ecea5a7386babc4e7a0305a3f8cf17d08154c9a4"
+          },
+          "engines": {}
+        }
+      ]
+    },
+    {
+      "name": "dsh-obscura-reader",
+      "title": {
+        "en": "Obscura reader",
+        "zh": "Obscura 网页读取"
+      },
+      "description": {
+        "en": "Readable page extraction with an Obscura fallback.",
+        "zh": "网页正文提取，被拦截时回退 Obscura。"
+      },
+      "author": "AliceSync",
+      "homepage": "https://github.com/AliceSync/dsh_reader_by_obscura",
+      "repository": {
+        "url": "https://github.com/AliceSync/dsh_reader_by_obscura"
+      },
+      "metadata": {
+        "keywords": [
+          "dsh-plugin",
+          "deepseek-harness",
+          "web-fetch",
+          "readability",
+          "obscura"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796281134,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/AliceSync/dsh_reader_by_obscura",
+            "commit": "9d31e7c6208a397418b36d65b82c043d85139ceb"
+          },
+          "engines": {}
+        }
+      ]
+    }
+  ]
+}
