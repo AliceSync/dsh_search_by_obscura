@@ -45,7 +45,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/AliceSync/dsh_search_by_obscura",
-            "commit": "6746c1bf571f528bd81469b757873634e470445c"
+            "commit": "146fa34f6d6089d220df113a1cd96991716179f2"
           },
           "engines": {}
         }
@@ -82,7 +82,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/AliceSync/dsh_reader_by_obscura",
-            "commit": "7a0f4e6da40c4c1c9c043b6a680056293d19a5cb"
+            "commit": "30e670704edd6b0fb3fec8f2c504545ced20f8cc"
           },
           "engines": {}
         }
