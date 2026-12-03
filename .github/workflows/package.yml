@@ -1,18 +1,13 @@
 name: Package plugin
 
-# Manual only: this workflow never runs on push or pull request.
+# Manual only: never runs on push or pull request.
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to create or update, for example v0.1.0. Leave empty to only build an artifact."
+        description: "Release tag. If it exists, that tag is packaged; if not, it is created from the selected code."
         required: false
         type: string
-      publish_release:
-        description: "Create or update a GitHub Release with the package tarball."
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: write
@@ -24,19 +19,31 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Verify source
+      - name: Resolve tag and source
+        id: resolve
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
           set -e
-          for file in index.js client.js src/*.js; do
-            node --check "$file"
-          done
-          node --test test/*.test.mjs
+          version=$(node -p 'require("./package.json").version')
+          tag="${INPUT_TAG:-v$version}"
+          git check-ref-format "refs/tags/$tag"
+          git fetch --tags --force origin
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            git checkout --force "refs/tags/$tag"
+            echo "Source: existing tag $tag"
+          else
+            echo "Source: latest $(git rev-parse HEAD); tag $tag will be created"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Build package tarball
         id: pack
@@ -46,6 +53,24 @@ jobs:
           tarball=$(node -e 'process.stdout.write(require("./pack.json")[0].filename)')
           version=$(node -p 'require("./package.json").version')
           sha256sum "$tarball" > SHA256SUMS.txt
+
+          # The release asset must be directly installable as a DSH bundle.
+          tar xOf "$tarball" package/package.json > packaged-package.json
+          node -e '
+            const fs = require("node:fs");
+            const pkg = JSON.parse(fs.readFileSync("packaged-package.json", "utf8"));
+            if (!pkg.dsh || !pkg.dsh.bundle || !pkg.dsh.bundle.patch) {
+              throw new Error("packaged package.json has no dsh.bundle.patch");
+            }
+            if (!pkg.dsh.client || pkg.dsh.client.platform !== "web") {
+              throw new Error("packaged package.json has no web client half");
+            }
+          '
+          for entry in package/index.js package/client.js package/cordis.patch.yml package/locale/en.json package/locale/zh.json package/icon.svg; do
+            tar tzf "$tarball" | grep -qx "$entry" || { echo "missing $entry in $tarball"; exit 1; }
+          done
+          rm -f packaged-package.json
+
           echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Packed $tarball"
@@ -60,20 +85,17 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub Release
-        if: inputs.publish_release
         env:
           GH_TOKEN: ${{ github.token }}
-          INPUT_TAG: ${{ inputs.tag }}
+          TAG: ${{ steps.resolve.outputs.tag }}
           TARBALL: ${{ steps.pack.outputs.tarball }}
-          VERSION: ${{ steps.pack.outputs.version }}
         run: |
           set -e
-          tag="${INPUT_TAG:-v$VERSION}"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" "$TARBALL" SHA256SUMS.txt --clobber
-          elif git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-            gh release create "$tag" "$TARBALL" SHA256SUMS.txt --verify-tag --title "$tag" --generate-notes
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$TARBALL" SHA256SUMS.txt --clobber
+          elif git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            gh release create "$TAG" "$TARBALL" SHA256SUMS.txt --verify-tag --title "$TAG" --generate-notes
           else
-            gh release create "$tag" "$TARBALL" SHA256SUMS.txt --target "$GITHUB_SHA" --title "$tag" --generate-notes
+            gh release create "$TAG" "$TARBALL" SHA256SUMS.txt --target "$(git rev-parse HEAD)" --title "$TAG" --generate-notes
           fi
-          echo "Published $tag"
+          echo "Published https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"

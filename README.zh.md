@@ -48,13 +48,16 @@ dsh plugin add /absolute/path/to/dsh-obscura-search
 
 ## 打包与发布
 
-打包是手动执行的；不会在 push 或 pull request 时自动运行。
+打包是手动执行的，且一定发布 GitHub Release；不会在 push 或 pull request 时触发，也不会运行测试。
 
-- **GitHub**：**Actions → Package plugin → Run workflow**，选择 `main`，可选填写发布 tag 并勾选 **Publish release**。在运行页面下载 tarball 产物，或使用创建好的 Release 附件。
-- **本地**：在本目录运行 `npm pack`。
-- **安装 tarball**：DSH 中 **Plugins → Add plugin** 填 Release 附件地址或本地 `.tgz` 路径。
+1. 发布新版本前先在 `package.json` 改好 `version`。
+2. **Actions → Package plugin → Run workflow**：
+   - `tag` 留空则使用 `v<version>`；该 tag 已存在就直接按该 tag 打包，不存在就用所选分支/提交的最新代码创建它；
+   - 或填写 tag：已存在就按该 tag 打包，不存在就用所选的最新代码创建它。
+3. 运行结束后上传 `dsh-obscura-*.tgz` 与 `SHA256SUMS.txt` 作为 artifact，并创建/更新同名 GitHub Release，附上同样文件。
+4. DSH 中用 **Plugins → Add plugin** 填 Release 附件 URL 或下载后的 `.tgz` 路径即可安装。
 
-打新版本 tag 前先改 `package.json` 的 `version`。GitHub 的 *Download ZIP* 是源码压缩包，不是插件包；请用工作流产物/Release 或 `npm pack`。
+该 tarball 是 `npm pack` 包，不是源码 ZIP；工作流发布前会检查其中包含 `dsh.bundle.patch`、Web 客户端、locale 与图标。
 
 ## 控制界面
 

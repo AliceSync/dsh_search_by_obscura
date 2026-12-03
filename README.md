@@ -48,13 +48,16 @@ dsh plugin add /absolute/path/to/dsh-obscura-search
 
 ## Packaging and releases
 
-Packaging is manual; no workflow runs on push or pull request.
+Packaging is manual and always publishes a GitHub Release; no workflow runs on push or pull request, and it does not run tests.
 
-- **GitHub**: **Actions → Package plugin → Run workflow**, choose `main`, optionally set a release tag and tick **Publish release**. Download the tarball artifact from the run, or use the asset on the created Release.
-- **Local**: run `npm pack` in this directory.
-- **Install the tarball**: in DSH use **Plugins → Add plugin** with the Release asset URL or the local `.tgz` path.
+1. Bump `version` in `package.json` for a new release.
+2. **Actions → Package plugin → Run workflow**:
+   - leave `tag` empty to use `v<version>`; an existing tag is packaged as-is, otherwise it is created from the selected branch/commit;
+   - or enter a tag: an existing tag is packaged as-is, a missing tag is created from the selected code.
+3. The run uploads `dsh-obscura-*.tgz` + `SHA256SUMS.txt` as artifacts and creates or updates the matching GitHub Release with the same files.
+4. Install the Release asset in DSH with **Plugins → Add plugin** (tarball URL or downloaded `.tgz`).
 
-Bump `version` in `package.json` before tagging. GitHub's *Download ZIP* source archive is not the package tarball; use the workflow artifact/Release or `npm pack`.
+The tarball is the `npm pack` package, not a source ZIP; the workflow verifies it contains `dsh.bundle.patch`, the web client half, locales and the icon before publishing.
 
 ## Control panel
 

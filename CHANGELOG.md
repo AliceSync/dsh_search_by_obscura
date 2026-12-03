@@ -5,7 +5,7 @@
 - First public release.
 - SOCKS5 local DNS prefers IPv4 for dual-stack hosts such as `localhost`, so tests and proxies work in IPv6-first containers/CI.
 - Fixed the manual packaging workflow on Node 22: run tests with `node --test` discovery and keep the search deadline timer referenced during offline tests.
-- Packaging is manual through the `Package plugin` workflow (`workflow_dispatch`); no automatic CI runs on push or pull request.
+- Packaging is manual through the `Package plugin` workflow (`workflow_dispatch`); it packages an existing tag or creates it from the selected code, publishes a GitHub Release, runs no tests, and no automatic CI runs on push or pull request.
 - Concise bilingual README and bundle detail document; third-party notices for Obscura (Apache-2.0), DeepSeek Harness (MIT) and React (MIT).
 - Seven engines (DuckDuckGo, Bing, Google, Brave, Mojeek, Startpage, Baidu); Bing is queried through `www.bing.com` only.
 - Control panel moved to the bundle's own page and the row's Configure page (`plugins.bundle.config` / `plugins.row.config`); provider switching uses the Harness `web` settings form like the official Web search page.
