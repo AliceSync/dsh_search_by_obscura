@@ -46,6 +46,16 @@ dsh plugin add /absolute/path/to/dsh-obscura-search
 **Discover（可选）**：在 **Plugins → Discover → Add index source** 添加 `https://raw.githubusercontent.com/AliceSync/dsh_search_by_obscura/main/plugin-index.json`，即可同时列出两个 Obscura 插件。
 
 
+## 打包与发布
+
+打包是手动执行的；不会在 push 或 pull request 时自动运行。
+
+- **GitHub**：**Actions → Package plugin → Run workflow**，选择 `main`，可选填写发布 tag 并勾选 **Publish release**。在运行页面下载 tarball 产物，或使用创建好的 Release 附件。
+- **本地**：在本目录运行 `npm pack`。
+- **安装 tarball**：DSH 中 **Plugins → Add plugin** 填 Release 附件地址或本地 `.tgz` 路径。
+
+打新版本 tag 前先改 `package.json` 的 `version`。GitHub 的 *Download ZIP* 是源码压缩包，不是插件包；请用工作流产物/Release 或 `npm pack`。
+
 ## 控制界面
 
 打开 **Plugins → dsh-obscura-search** 查看 bundle 页面上的配置区，或该行的 **Configure** 页。插件自身配置按约定位于 Plugins 页面，而不是 Settings。

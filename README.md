@@ -46,6 +46,16 @@ dsh plugin add /absolute/path/to/dsh-obscura-search
 **Discover** (optional): add `https://raw.githubusercontent.com/AliceSync/dsh_search_by_obscura/main/plugin-index.json` under **Plugins → Discover → Add index source** to list both Obscura plugins.
 
 
+## Packaging and releases
+
+Packaging is manual; no workflow runs on push or pull request.
+
+- **GitHub**: **Actions → Package plugin → Run workflow**, choose `main`, optionally set a release tag and tick **Publish release**. Download the tarball artifact from the run, or use the asset on the created Release.
+- **Local**: run `npm pack` in this directory.
+- **Install the tarball**: in DSH use **Plugins → Add plugin** with the Release asset URL or the local `.tgz` path.
+
+Bump `version` in `package.json` before tagging. GitHub's *Download ZIP* source archive is not the package tarball; use the workflow artifact/Release or `npm pack`.
+
 ## Control panel
 
 Open **Plugins → dsh-obscura-search** for the configuration section on the bundle page, or the row's **Configure** page. A plugin's own configuration belongs on the Plugins page, not in Settings.

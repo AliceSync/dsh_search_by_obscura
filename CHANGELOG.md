@@ -3,6 +3,7 @@
 ## 0.1.0 — 2026-12-02
 
 - First public release.
+- Packaging is manual through the `Package plugin` workflow (`workflow_dispatch`); no automatic CI runs on push or pull request.
 - Concise bilingual README and bundle detail document; third-party notices for Obscura (Apache-2.0), DeepSeek Harness (MIT) and React (MIT).
 - Seven engines (DuckDuckGo, Bing, Google, Brave, Mojeek, Startpage, Baidu); Bing is queried through `www.bing.com` only.
 - Control panel moved to the bundle's own page and the row's Configure page (`plugins.bundle.config` / `plugins.row.config`); provider switching uses the Harness `web` settings form like the official Web search page.
