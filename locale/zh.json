@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Obscura 搜索",
+    "description": "多引擎搜索，人机验证时回退 Obscura。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

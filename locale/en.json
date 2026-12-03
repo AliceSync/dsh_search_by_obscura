@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Obscura search",
+    "description": "Multi-engine web search with an Obscura fallback.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,5 @@
+# Inserts the search provider row. Configuration defaults live in src/config.js;
+# the control panel persists overrides through the profile's config editor.
+- insert:
+    - id: obscura-search
+      name: 'dsh-obscura-search'
