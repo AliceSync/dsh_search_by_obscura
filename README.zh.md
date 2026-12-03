@@ -43,6 +43,9 @@ ARM64 用 `aarch64-linux` 包，macOS 用 `macos` 包；需要反检测时用 `-
 dsh plugin add /absolute/path/to/dsh-obscura-search
 ```
 
+**Discover（可选）**：在 **Plugins → Discover → Add index source** 添加 `https://raw.githubusercontent.com/AliceSync/dsh_search_by_obscura/main/plugin-index.json`，即可同时列出两个 Obscura 插件。
+
+
 ## 控制界面
 
 打开 **Plugins → dsh-obscura-search** 查看 bundle 页面上的配置区，或该行的 **Configure** 页。插件自身配置按约定位于 Plugins 页面，而不是 Settings。

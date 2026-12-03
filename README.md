@@ -43,6 +43,9 @@ Use the `aarch64-linux` archive on ARM64, the `macos` archives on Apple hardware
 dsh plugin add /absolute/path/to/dsh-obscura-search
 ```
 
+**Discover** (optional): add `https://raw.githubusercontent.com/AliceSync/dsh_search_by_obscura/main/plugin-index.json` under **Plugins → Discover → Add index source** to list both Obscura plugins.
+
+
 ## Control panel
 
 Open **Plugins → dsh-obscura-search** for the configuration section on the bundle page, or the row's **Configure** page. A plugin's own configuration belongs on the Plugins page, not in Settings.
