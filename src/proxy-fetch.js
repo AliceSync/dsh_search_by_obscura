@@ -741,9 +741,15 @@ async function socks5Connect(proxy, target, scope) {
   } else {
     let resolved;
     try {
-      resolved = await dnsPromises.lookup(host, { family: 0, verbatim: true });
+      // 双栈主机（例如 localhost）在部分容器/CI 环境中 IPv6 排在前面，而 SOCKS5
+      // 代理通常只能连 IPv4 目标；优先 IPv4，只有 IPv6 时再使用 IPv6。
+      const records = await dnsPromises.lookup(host, { all: true });
+      resolved = records.find((record) => record.family === 4) || records[0];
     } catch (err) {
       throw codedError('NETWORK_ERROR', `DNS lookup failed for ${host}: ${err.message}`, { cause: err });
+    }
+    if (!resolved) {
+      throw codedError('NETWORK_ERROR', `DNS lookup returned no address for ${host}`);
     }
     if (resolved.family === 6) {
       addressField = Buffer.concat([Buffer.from([0x04]), ipv6ToBuffer(resolved.address)]);
