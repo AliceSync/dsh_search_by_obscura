@@ -805,8 +805,8 @@ export async function runSearch(query, options = {}, signal) {
       cfg.deadlineState.exceeded = true;
       if (!internalSignal.aborted) controller.abort();
     }, cfg.deadlineMs);
-    // 不阻止进程退出（runSearch 结束后会 clearTimeout）
-    if (typeof deadlineTimer.unref === 'function') deadlineTimer.unref();
+    // 保持事件循环存活，直到搜索结束或 deadline 触发；finally 中会 clearTimeout。
+    // （若 unref，Node 20/22 的测试运行器可能在裸 Promise 场景提前退出。）
   }
 
   try {

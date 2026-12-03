@@ -100,7 +100,7 @@ Live run with the official Obscura v0.2.8 binary through an HTTP proxy (2026-12-
 | Google / Brave / Mojeek | captcha / 429 / ALTCHA | blocked from this IP | site and IP dependent |
 | Baidu | captcha after repeated tests | — | IP rate-limit dependent |
 
-A full run returned 10 deduplicated sources within the configured budget. The offline suite has 128 unit tests (`node --test test`).
+A full run returned 10 deduplicated sources within the configured budget. The offline suite has 128 unit tests (`node --test`).
 
 ## Limitations
 
@@ -121,7 +121,7 @@ This package is MIT licensed (see [LICENSE](LICENSE)). See [THIRD_PARTY_NOTICES.
 
 ```bash
 node --check index.js client.js src/*.js
-node --test test                 # offline unit tests
+node --test                 # offline unit tests
 node scripts/live-search.mjs     # live probe; reads OBSCURA_PROXY / OBSCURA_PATH
 ```
 

@@ -35,7 +35,7 @@ jobs:
           for file in index.js client.js src/*.js; do
             node --check "$file"
           done
-          node --test test
+          node --test
 
       - name: Build package tarball
         id: pack

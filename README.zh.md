@@ -100,7 +100,7 @@ Bing 只请求 `www.bing.com`，适配器不会构造 `cn.bing.com` 地址；遇
 | Google / Brave / Mojeek | 验证码 / 429 / ALTCHA | 本出口 IP 被拦 | 取决于站点与 IP |
 | 百度 | 多次测试后出现验证码 | — | 取决于 IP 风控 |
 
-完整一轮在预算内返回 10 条去重结果。离线单测 128 个（`node --test test`）。
+完整一轮在预算内返回 10 条去重结果。离线单测 128 个（`node --test`）。
 
 ## 限制
 
@@ -121,7 +121,7 @@ Bing 只请求 `www.bing.com`，适配器不会构造 `cn.bing.com` 地址；遇
 
 ```bash
 node --check index.js client.js src/*.js
-node --test test                 # 离线单测
+node --test                 # 离线单测
 node scripts/live-search.mjs     # 联网探测；读取 OBSCURA_PROXY / OBSCURA_PATH
 ```
 
