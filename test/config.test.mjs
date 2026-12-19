@@ -20,8 +20,11 @@ test('unknown engines are dropped and the caller order is kept', () => {
   assert.equal(validateConfig({ engines: ['google', 'nope'] }).ok, false)
 })
 
-test('empty engine list falls back to defaults', () => {
-  assert.deepEqual(normalizeConfig({ engines: [] }).engines, DEFAULTS.engines)
+test('empty, missing and invalid selections never enable a search engine', () => {
+  assert.deepEqual(DEFAULTS.engines, [])
+  assert.deepEqual(normalizeConfig({ engines: [] }).engines, [])
+  assert.deepEqual(normalizeConfig({ engines: ['unknown'] }).engines, [])
+  assert.equal(validateConfig({ engines: [] }).ok, true)
 })
 
 test('numeric bounds are clamped', () => {

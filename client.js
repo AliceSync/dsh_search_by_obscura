@@ -1,10 +1,7 @@
 /**
  * Browser half of `dsh-obscura-search`.
  *
- * Registers one control panel in two places:
- *  - Settings → Built-in plugins → "Obscura search" (a full settings tab), and
- *  - Plugins → this bundle → row → Configure (the canonical bundle row page).
- *
+ * Registers the bundle and row configuration panels in Plugins.
  * The panel talks to the Host half through its same-origin /api/obscura-search
  * JSON routes; nothing is persisted from the browser directly. It only uses
  * `react` from the module table and host theme tokens for styling.
@@ -47,7 +44,7 @@ window.__ModuleLoader__.load({
       userAgent: 'Custom User-Agent',
       userAgentHint: 'Empty = built-in desktop Chrome UA.',
       enginesTitle: 'Search engines',
-      enginesHint: 'Enabled engines run in parallel; their results are merged round-robin and deduplicated.',
+      enginesHint: 'Search is off by default. Each saved engine receives the query. Clear all selections and save to turn search off.',
       mode: 'Strategy',
       modeAuto: 'API first, then Obscura',
       modeApi: 'API only',
@@ -62,7 +59,7 @@ window.__ModuleLoader__.load({
       saved: 'Saved. The plugin reloads with the new configuration.',
       saveFailed: 'Save failed',
       testTitle: 'Test search',
-      testHint: 'Runs a real search with the saved configuration and shows per-engine diagnostics.',
+      testHint: 'Save your engine selection first. This runs a real search and shows per-engine diagnostics.',
       testPlaceholder: 'Query, e.g. deepseek harness',
       runTest: 'Run test',
       testing: 'Searching…',
@@ -110,7 +107,7 @@ window.__ModuleLoader__.load({
       userAgent: '自定义 User-Agent',
       userAgentHint: '留空使用内置桌面 Chrome UA。',
       enginesTitle: '启用的搜索引擎',
-      enginesHint: '启用的引擎并行执行，结果按引擎顺序轮询合并并去重。',
+      enginesHint: '默认关闭搜索。勾选并保存后，每个选中的引擎都会收到搜索词。取消全部勾选并保存即可关闭搜索。',
       mode: '抓取策略',
       modeAuto: 'API 优先，失败回退 Obscura',
       modeApi: '仅 API（直连）',
@@ -125,7 +122,7 @@ window.__ModuleLoader__.load({
       saved: '已保存，插件正在按新配置重载。',
       saveFailed: '保存失败',
       testTitle: '测试搜索',
-      testHint: '使用已保存的配置发起一次真实搜索，并展示每个引擎的诊断结果。',
+      testHint: '请先选择并保存引擎。测试会发起真实搜索，并展示每个引擎的诊断结果。',
       testPlaceholder: '输入查询，例如 deepseek harness',
       runTest: '运行测试',
       testing: '搜索中…',
@@ -338,8 +335,10 @@ window.__ModuleLoader__.load({
         }
       }
 
+      const canProbe = config?.engines.length > 0 && save.phase !== 'saving' &&
+        JSON.stringify(config.engines) === JSON.stringify(state.status?.config.engines)
       const runProbe = async () => {
-        if (probe.query.trim() === '') return
+        if (!canProbe || probe.phase === 'testing' || probe.query.trim() === '') return
         setProbe((previous) => ({ ...previous, phase: 'testing', result: null, error: null }))
         try {
           const { payload } = await request('/test', { method: 'POST', body: JSON.stringify({ query: probe.query }) })
@@ -522,7 +521,7 @@ window.__ModuleLoader__.load({
                 if (event.key === 'Enter') runProbe()
               },
             }),
-            h('button', { key: 'b', className: 'obsx-s-btn', disabled: probe.phase === 'testing' || probe.query.trim() === '', onClick: runProbe },
+            h('button', { key: 'b', className: 'obsx-s-btn', disabled: !canProbe || probe.phase === 'testing' || probe.query.trim() === '', onClick: runProbe },
               probe.phase === 'testing' ? t('testing', 'Searching…') : t('runTest', 'Run test')),
           ]),
           probe.error ? h('p', { key: 'e', className: 'obsx-s-status', 'data-tone': 'bad' }, probe.error) : null,
@@ -568,9 +567,7 @@ window.__ModuleLoader__.load({
     }
 
     function apply(ctx) {
-      const t = ctx.locale.bind(NS)
-      const configForms = ctx.get('configForms')
-      const providerForm = configForms ? configForms.get('web') : null
+      const providerForm = ctx.configForms.get('web')
       const Panel = (props) => h(ConfigPanel, { ...props, providerForm })
       ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'obscura-search: dictionaries')
       ctx.effect(
@@ -604,7 +601,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale'],
+      inject: ['slots', 'locale', 'configForms'],
       apply,
     }
   },

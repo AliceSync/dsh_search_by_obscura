@@ -6,7 +6,7 @@
  *   GET  /api/obscura-search                    status + effective config
  *   POST /api/obscura-search/config             persist a full config object
  *   POST /api/obscura-search/test               run one probe search
- *   POST /api/obscura-search/obscura-status     re-check the Obscura binary
+ *   GET  /api/obscura-search/obscura-status     re-check the Obscura binary
  *
  * Everything persists through the profile `configEditor`; the plugin keeps no
  * private settings file. The package has no runtime dependencies.
@@ -15,7 +15,7 @@ import { normalizeConfig, toSearchOptions } from './src/config.js'
 import { runSearch } from './src/search.js'
 import { registerControlRoutes } from './src/routes.js'
 
-export const inject = ['web']
+export const inject = ['web', 'webServer', 'configEditor']
 
 /** @param {import('@deepseek-ai/cordis').Context} ctx */
 export function apply(ctx, rawConfig) {
@@ -40,8 +40,8 @@ export function apply(ctx, rawConfig) {
   const webServer = ctx.get('webServer')
   const connection = ctx.get('connection')
   const editor = ctx.get('configEditor')
-  if (webServer === undefined || connection === undefined || editor === undefined) {
-    ctx.logger?.warn?.('[obscura-search] control panel disabled: webServer/connection/configEditor unavailable')
+  if (webServer === undefined || editor === undefined) {
+    ctx.logger?.warn?.('[obscura-search] control panel disabled: webServer/configEditor unavailable')
     return
   }
 

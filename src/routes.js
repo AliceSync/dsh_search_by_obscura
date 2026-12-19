@@ -64,13 +64,21 @@ async function readJsonObject(req) {
   return { ok: true, value }
 }
 
-/** Answer an untrusted request; true when the trust fence rejected it. */
-function rejectUntrusted(connection, req, res) {
-  const rejection = connection.requestRejection(req)
-  if (rejection === undefined || rejection === null || rejection === false) return false
-  res.statusCode = rejection
-  res.end()
-  return true
+/** Current servers always pass a third argument, even when the peer is missing.
+ * Only an older two-argument server may use the legacy trust check.
+ */
+function authorized(connection, args) {
+  const [req, res, peer] = args
+  if (args.length === 2 && typeof connection?.requestRejection === 'function') {
+    const rejection = connection.requestRejection(req)
+    if (rejection == null || rejection === false) return true
+    res.statusCode = Number.isInteger(rejection) && rejection >= 400 && rejection < 600 ? rejection : 403
+    res.end()
+    return false
+  }
+  if (peer?.principal?.kind === 'owner') return true
+  sendJson(res, 403, { ok: false, message: 'owner access required' })
+  return false
 }
 
 /**
@@ -78,7 +86,7 @@ function rejectUntrusted(connection, req, res) {
  * @param {object} deps
  * @param {import('@deepseek-ai/cordis').Context} deps.ctx
  * @param {object} deps.webServer
- * @param {object} deps.connection
+ * @param {object} [deps.connection] Older hosts only.
  * @param {object} deps.editor
  * @param {() => object} deps.getConfig
  * @param {(config: object) => void} deps.setConfig
@@ -117,7 +125,6 @@ export function registerControlRoutes({ ctx, webServer, connection, editor, getC
 
   /** GET status: effective config, engine catalogue, binary state, pinned provider. */
   async function status(req, res) {
-    if (rejectUntrusted(connection, req, res)) return
     if (req.method !== 'GET') {
       res.statusCode = 405
       res.setHeader('allow', 'GET')
@@ -142,7 +149,6 @@ export function registerControlRoutes({ ctx, webServer, connection, editor, getC
 
   /** POST config: validate and persist the complete configuration. */
   async function saveConfig(req, res) {
-    if (rejectUntrusted(connection, req, res)) return
     if (req.method !== 'POST') {
       res.statusCode = 405
       res.setHeader('allow', 'POST')
@@ -170,7 +176,6 @@ export function registerControlRoutes({ ctx, webServer, connection, editor, getC
 
   /** POST test: run one probe search with the current configuration. */
   async function testSearch(req, res) {
-    if (rejectUntrusted(connection, req, res)) return
     if (req.method !== 'POST') {
       res.statusCode = 405
       res.setHeader('allow', 'POST')
@@ -182,8 +187,16 @@ export function registerControlRoutes({ ctx, webServer, connection, editor, getC
     const query = typeof parsed.value.query === 'string' ? parsed.value.query.trim() : ''
     if (query.length === 0) return sendJson(res, 400, { ok: false, message: 'query must be a non-empty string' })
     if (query.length > 400) return sendJson(res, 400, { ok: false, message: 'query is too long' })
+    const selected = getConfig().engines
+    if (!selected.length) return sendJson(res, 409, { ok: false, message: 'Select and save a search engine before testing.' })
     const overrides = {}
-    if (Array.isArray(parsed.value.engines)) overrides.engines = parsed.value.engines
+    if (parsed.value.engines !== undefined) {
+      const requested = parsed.value.engines
+      if (!Array.isArray(requested) || !requested.length || requested.some(id => !selected.includes(id))) {
+        return sendJson(res, 400, { ok: false, message: 'Use only saved search engines.' })
+      }
+      overrides.engines = requested
+    }
     if (Number.isFinite(parsed.value.maxResults)) overrides.maxResults = parsed.value.maxResults
     const startedAt = Date.now()
     try {
@@ -205,7 +218,6 @@ export function registerControlRoutes({ ctx, webServer, connection, editor, getC
 
   /** GET obscura-status: force a fresh binary probe. */
   async function obscuraProbe(req, res) {
-    if (rejectUntrusted(connection, req, res)) return
     if (req.method !== 'GET') {
       res.statusCode = 405
       res.setHeader('allow', 'GET')
@@ -216,13 +228,18 @@ export function registerControlRoutes({ ctx, webServer, connection, editor, getC
   }
 
   const routes = [
-    { kind: 'exact', path: CONTROL_BASE, handler: status },
-    { kind: 'exact', path: `${CONTROL_BASE}/config`, handler: saveConfig },
-    { kind: 'exact', path: `${CONTROL_BASE}/test`, handler: testSearch },
-    { kind: 'exact', path: `${CONTROL_BASE}/obscura-status`, handler: obscuraProbe },
+    { kind: 'exact', auth: 'required', path: CONTROL_BASE, handler: status },
+    { kind: 'exact', auth: 'required', path: `${CONTROL_BASE}/config`, handler: saveConfig },
+    { kind: 'exact', auth: 'required', path: `${CONTROL_BASE}/test`, handler: testSearch },
+    { kind: 'exact', auth: 'required', path: `${CONTROL_BASE}/obscura-status`, handler: obscuraProbe },
   ]
   for (const route of routes) {
-    disposers.push(webServer.register(route))
+    disposers.push(webServer.register({
+      ...route,
+      handler: (...args) => {
+        if (authorized(connection, args)) return route.handler(args[0], args[1])
+      },
+    }))
   }
   return () => {
     for (const dispose of disposers.reverse()) {

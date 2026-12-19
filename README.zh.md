@@ -14,7 +14,7 @@ DeepSeek Harness 插件：用 7 个搜索引擎搜索网页，某个引擎要求
 
 ## 环境要求
 
-- 带 Web GUI 的 DeepSeek Harness（使用官方 `ctx.web`、`ctx.webServer`、`ctx.connection`、`ctx.configEditor` API）。
+- 带 Web GUI 的 DeepSeek Harness（使用官方 `ctx.web`、`ctx.webServer`、`ctx.configEditor` API）。
 - Node.js 20 或更高版本。
 - 可选：官方 Obscura 二进制，Apache-2.0，需单独安装（见下）。
 
@@ -65,12 +65,14 @@ dsh plugin add /absolute/path/to/dsh-obscura-search
 
 面板可配置代理、启用引擎、返回条数、策略与时间预算，检测 Obscura 二进制，并运行 **测试搜索**。**Use Obscura search** 通过 Harness 的 `web` 设置表单写入 `web.searchProvider`（与官方 Web search 页面同一机制）；**Restore DeepSeek search** 写回 `deepseek-search-api`。
 
+默认不选择搜索引擎。勾选并保存后，每个选中的引擎都会收到搜索词。取消全部勾选并保存即可停用搜索。原有配置中已选中的引擎继续生效。
+
 ## 配置项
 
 | 字段 | 默认值 | 含义 |
 | --- | --- | --- |
 | `proxy` | 空 | 直连与 Obscura 使用的 HTTP/HTTPS/SOCKS 代理；空=直连。 |
-| `engines` | `duckduckgo, bing, google, brave, mojeek` | 启用的引擎及合并顺序。 |
+| `engines` | `[]` | 启用的引擎及合并顺序。 |
 | `maxResults` | `10` | 每次搜索返回条数（1–50）。 |
 | `perEngineLimit` | `8` | 每个引擎请求条数（1–20）。 |
 | `mode` | `auto` | `auto` / `api-only` / `obscura-only`。 |

@@ -45,7 +45,7 @@ export const LIMITS = {
 /** Default configuration. */
 export const DEFAULTS = {
   proxy: '',
-  engines: ['duckduckgo', 'bing', 'google', 'brave', 'mojeek'],
+  engines: [],
   maxResults: 10,
   perEngineLimit: 8,
   mode: 'auto',
@@ -115,8 +115,7 @@ export function normalizeConfig(raw) {
     deadlineMs: intOf(input.deadlineMs, LIMITS.deadlineMs, DEFAULTS.deadlineMs),
     userAgent: textOf(input.userAgent).slice(0, 512),
   }
-  if (config.engines.length === 0) config.engines = [...DEFAULTS.engines]
-  if (config.perEngineLimit < config.maxResults) {
+  if (config.engines.length > 0 && config.perEngineLimit < config.maxResults) {
     config.perEngineLimit = Math.min(LIMITS.perEngineLimit.max, Math.max(config.perEngineLimit, Math.ceil(config.maxResults / Math.max(1, config.engines.length))))
   }
   return config
@@ -144,7 +143,6 @@ export function validateConfig(raw) {
   } else if (input.engines !== undefined) {
     errors.push('engines must be an array of engine ids')
   }
-  if (config.engines.length === 0) errors.push('at least one engine must stay enabled')
   for (const [field, range] of INT_FIELDS) {
     if (input[field] === undefined) continue
     const numeric = input[field]

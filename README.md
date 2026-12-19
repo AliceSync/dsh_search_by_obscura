@@ -14,7 +14,7 @@ A DeepSeek Harness plugin that searches the web with seven engines and falls bac
 
 ## Requirements
 
-- DeepSeek Harness with the Web GUI (uses the documented `ctx.web`, `ctx.webServer`, `ctx.connection`, `ctx.configEditor` APIs).
+- DeepSeek Harness with the Web GUI (uses the documented `ctx.web`, `ctx.webServer`, `ctx.configEditor` APIs).
 - Node.js 20 or newer.
 - Optional: the official Obscura binary, Apache-2.0, installed separately (see below).
 
@@ -65,12 +65,14 @@ Open **Plugins → dsh-obscura-search** for the configuration section on the bun
 
 The panel configures the proxy, enabled engines, result counts, strategy and time budget, checks the Obscura binary, and runs a live **Test search**. **Use Obscura search** writes `web.searchProvider` through the Harness `web` settings form (the same control the official Web search page uses); **Restore DeepSeek search** writes `deepseek-search-api` back.
 
+No engine is selected by default. Select engines and save to enable search. Each selected engine receives the search query. Clear all selections and save to disable search. Existing saved selections are retained.
+
 ## Configuration
 
 | Field | Default | Meaning |
 | --- | --- | --- |
 | `proxy` | *(empty)* | HTTP/HTTPS/SOCKS proxy for direct requests and Obscura; empty = direct. |
-| `engines` | `duckduckgo, bing, google, brave, mojeek` | Enabled engines, in merge order. |
+| `engines` | `[]` | Enabled engines, in merge order. |
 | `maxResults` | `10` | Results returned per search (1–50). |
 | `perEngineLimit` | `8` | Results requested from each engine (1–20). |
 | `mode` | `auto` | `auto`, `api-only`, or `obscura-only`. |

@@ -683,6 +683,9 @@ function normalizeOptions(options, deps) {
   const raw = options && typeof options === 'object' ? options : {};
   const maxResults = Number.isFinite(raw.maxResults) && raw.maxResults > 0 ? Math.floor(raw.maxResults) : DEFAULT_MAX_RESULTS;
   const engines = selectEngines(raw.engines);
+  if (engines.length === 0) {
+    throw codedError('SEARCH_DISABLED', 'Select and save a search engine in the Obscura search plugin before searching.');
+  }
   const perEngineLimit =
     Number.isFinite(raw.perEngineLimit) && raw.perEngineLimit > 0
       ? Math.floor(raw.perEngineLimit)
@@ -760,7 +763,7 @@ function detectObscuraAvailable(cfg) {
  *
  * @param {string} query 搜索词（非空）
  * @param {object} [options]
- * @param {string[]} [options.engines] 启用的引擎 id（有序）；默认全部 9 个
+ * @param {string[]} [options.engines] 启用的引擎 id（有序）。未选择时拒绝搜索。
  * @param {number} [options.maxResults=10] 最终返回条数上限
  * @param {number} [options.perEngineLimit] 每引擎抓取条数，默认 max(5, ceil(maxResults/引擎数))
  * @param {string|null} [options.proxy] HTTP 代理；空=直连
@@ -773,7 +776,7 @@ function detectObscuraAvailable(cfg) {
  * @param {Record<string, any>} [options._deps] 测试注入（fetchText/obscuraEval/obscuraFetch/resolveObscuraPath/now）
  * @param {AbortSignal} [signal]
  * @returns {Promise<{sources: Array<{title:string,url:string,snippet?:string,engine?:string}>, truncated: boolean, deadlineExceeded?: boolean, diagnostics: AttemptRecord[]}>}
- * @throws {Error & {code:string}} SEARCH_BAD_QUERY / SEARCH_UNKNOWN_ENGINE / SEARCH_BAD_MODE / SEARCH_ALL_FAILED / ABORTED
+ * @throws {Error & {code:string}} SEARCH_DISABLED / SEARCH_BAD_QUERY / SEARCH_UNKNOWN_ENGINE / SEARCH_BAD_MODE / SEARCH_ALL_FAILED / ABORTED
  */
 export async function runSearch(query, options = {}, signal) {
   const text = typeof query === 'string' ? query.trim() : '';

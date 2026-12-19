@@ -852,7 +852,7 @@ export function getEngine(id) {
  * @returns {Array<import('./engines.js').Engine>}
  */
 export function selectEngines(ids) {
-  if (!ids || !Array.isArray(ids) || ids.length === 0) return ENGINES.slice();
+  if (!Array.isArray(ids) || ids.length === 0) return [];
   const picked = [];
   const seen = new Set();
   for (const id of ids) {

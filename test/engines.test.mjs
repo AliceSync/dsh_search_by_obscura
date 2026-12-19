@@ -109,8 +109,9 @@ test('bing：只使用 www.bing.com 端点（不构造 cn.bing.com）', () => {
   assert.equal(new URL(url).searchParams.get('q'), 'deep seek');
 });
 
-test('selectEngines：默认全部、保序去重、未知 id 抛 SEARCH_UNKNOWN_ENGINE', () => {
-  assert.equal(selectEngines().length, 7);
+test('selectEngines：默认关闭、保序去重、未知 id 抛 SEARCH_UNKNOWN_ENGINE', () => {
+  assert.deepEqual(selectEngines(), []);
+  assert.deepEqual(selectEngines([]), []);
   assert.deepEqual(
     selectEngines(['baidu', 'bing', 'baidu']).map((e) => e.id),
     ['baidu', 'bing'],
