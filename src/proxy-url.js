@@ -1,3 +1,5 @@
+import { domainToASCII } from 'node:url'
+
 /** Parse a proxy endpoint without letting URL parser errors echo credentials. */
 export function parseProxyURL(value, legacy = false) {
   if (value == null) return null
@@ -12,10 +14,16 @@ export function parseProxyURL(value, legacy = false) {
   if (legacy) endpoint = endpoint.replace(/^socks:\/\//i, 'socks5://')
   if (!/^(https?|socks5h?):\/\/[^\s\\/?#\x00-\x1f\x7f]+\/?$/i.test(endpoint) ||
       /:\/?$/.test(endpoint)) throw invalidProxy()
+  // Percent escapes belong in credentials only. Check before URL decodes HTTP hosts.
+  if (endpoint.slice(endpoint.lastIndexOf('@') + 1).includes('%')) throw invalidProxy()
 
   let url
   try {
     url = new URL(endpoint)
+    // WHATWG treats SOCKS hosts as opaque and percent-encodes Unicode instead of using IDNA.
+    const host = domainToASCII(decodeURIComponent(url.hostname))
+    if (!host) throw invalidProxy()
+    url.hostname = host
     // Validate percent escapes before either HTTP or the browser can use the value.
     for (const component of [url.username, url.password]) {
       if (/[\x00-\x1f\x7f]/.test(decodeURIComponent(component))) throw invalidProxy()

@@ -26,9 +26,22 @@ test('ordinary DSH restores the standard provider and defaults to a direct conne
 test('an explicit plugin proxy takes precedence over the browser host route', async () => {
   for (const proxy of ['http://proxy.invalid:80', 'socks5h://[::1]:1080']) {
     await withBrowserRoute(page, proxy, async options => {
-      assert.equal(options.proxy, proxy)
+      assert.deepEqual(normalizeProxy(options.proxy), normalizeProxy(proxy))
       checkEnvironment(options.env)
     }, () => assert.fail('explicit proxy must not open a host route'))
+  }
+})
+
+test('browser and HTTP clients use the same IDNA host and escaped credentials', async () => {
+  for (const scheme of ['http', 'https', 'socks5', 'socks5h']) {
+    const proxy = `${scheme}://a%40b:p%25%3Ass@中.example:1080`
+    assert.equal(validateConfig({proxy}).ok, true)
+    assert.deepEqual(normalizeProxy(proxy), {
+      scheme, host: 'xn--fiq.example', port: 1080, auth: { user: 'a@b', pass: 'p%:ss' },
+    })
+    await withBrowserRoute(page, proxy, async options => {
+      assert.equal(options.proxy, `${scheme}://a%40b:p%25%3Ass@xn--fiq.example:1080`)
+    })
   }
 })
 
@@ -62,6 +75,8 @@ test('invalid proxy endpoints and invalid userinfo fail without disclosing the U
     'https://private:secret%zz@host.invalid', 'http://private:secret@host.invalid/path',
     'http://private:secret@host.invalid#fragment', 'http://private:secret@host.invalid?query',
     'http://private:secret@', 'socks5h://private:secret%0a@host.invalid:1080',
+    'socks5://localhost%00:123', 'socks5h://x%zz:123',
+    'http://private:secret@%68ost.invalid:123', 'socks5://private:secret@%68ost.invalid:123',
   ]) {
     const result = validateConfig({proxy})
     assert.equal(result.ok, false)

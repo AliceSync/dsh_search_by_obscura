@@ -9,8 +9,9 @@ export const CLEAR_PROXY_ENV = Object.freeze({
 
 /** Keep a host-provided route alive for all attempts, including retries. */
 export async function withBrowserRoute(url, proxy, run, open = openBrowserRoute) {
-  if (parseProxyURL(proxy, true)) {
-    return run({ proxy: String(proxy).trim(), env: CLEAR_PROXY_ENV })
+  const explicit = parseProxyURL(proxy, true)
+  if (explicit) {
+    return run({ proxy: explicit.href.replace(/\/$/, ''), env: CLEAR_PROXY_ENV })
   }
   const route = await open(url)
   try {
