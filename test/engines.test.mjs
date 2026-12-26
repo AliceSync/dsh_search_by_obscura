@@ -2,7 +2,7 @@
  * engines.test.mjs — 引擎解析器离线单测（真实 HTML 夹具，不联网）。
  *
  * 夹具来源：
- * - 2026-12 本机经代理 `http://192.168.8.1:8889` 抓取的真实 SERP / 反爬页；
+ * - 2026-12 本机经代理抓取的真实 SERP / 反爬页；
  *   被反爬（Google/Brave/Startpage/Mojeek/百度桌面）的“成功页”用 web.archive.org
  *   的原始快照（`id_` 模式）补齐 Google 2018/2020、Startpage 2025；
  * - 所有夹具都是真实页面，不是手写 HTML。

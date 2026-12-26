@@ -207,7 +207,7 @@ test('obscuraVersion：spawn 失败（非法 shebang）返回 null', async () =>
 test('obscuraFetch：严格按 全局参数→fetch→子命令参数 顺序拼装 argv', async () => {
   const result = await obscuraFetch('https://example.com/', {
     path: fake.args,
-    proxy: 'http://192.168.8.1:8889',
+    proxy: 'http://127.0.0.1:8889',
     dump: 'markdown',
     timeoutSeconds: 30,
   });
@@ -215,7 +215,7 @@ test('obscuraFetch：严格按 全局参数→fetch→子命令参数 顺序拼�
   const data = JSON.parse(result.output);
   assert.deepEqual(data.argv, [
     '--proxy',
-    'http://192.168.8.1:8889',
+    'http://127.0.0.1:8889',
     '--stealth',
     'fetch',
     'https://example.com/',

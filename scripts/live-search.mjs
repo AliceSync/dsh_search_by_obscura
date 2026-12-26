@@ -4,7 +4,7 @@
  *
  * 用法：
  *   node scripts/live-search.mjs
- *   node scripts/live-search.mjs --query="deepseek harness" --proxy=http://192.168.8.1:8889
+ *   node scripts/live-search.mjs --query="deepseek harness" --proxy=http://127.0.0.1:8889
  *   node scripts/live-search.mjs --engines=bing,so360,sogou --skip-runsearch
  *
  * 环境变量：SEARCH_QUERY / SEARCH_PROXY / OBSCURA_PATH / SEARCH_TIMEOUT_MS
@@ -28,7 +28,7 @@ import { fetchText } from '../src/proxy-fetch.js';
 import { obscuraEval, obscuraFetch, resolveObscuraPath } from '../src/obscura.js';
 import { absoluteUrl, cleanText, isEngineSelfUrl } from '../src/html.js';
 
-const DEFAULT_PROXY = 'http://192.168.8.1:8889';
+const DEFAULT_PROXY = 'http://127.0.0.1:8889';
 const DEFAULT_QUERY = 'deepseek harness';
 const DEFAULT_TIMEOUT_MS = 15_000;
 const OBSCURA_TIMEOUT_SECONDS = 30;

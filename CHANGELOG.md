@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Use `http://127.0.0.1:8889` as the default proxy for the manual search diagnostics. The plugin still uses the configured host policy when its proxy field is blank.
+
 ## 0.1.2
 
 - Read panel capabilities and host routing through the package's private host policy adapter. Standard DSH keeps its owner checks, older host support and provider restore action.

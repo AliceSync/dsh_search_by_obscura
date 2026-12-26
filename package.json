@@ -1,6 +1,6 @@
 {
   "name": "dsh-obscura-search",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "obscuraHostPolicy": 1,
   "imports": {
     "#host-policy": "./src/host-standard.js"
