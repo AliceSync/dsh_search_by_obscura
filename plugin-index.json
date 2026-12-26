@@ -40,6 +40,16 @@
       },
       "versions": [
         {
+          "version": "0.1.2",
+          "publishTimestamp": 1798251938,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/AliceSync/dsh_search_by_obscura",
+            "commit": "5f517286ea8cfd9f875493d40a106993bf702e5a"
+          },
+          "engines": {}
+        },
+        {
           "version": "0.1.1",
           "publishTimestamp": 1797676010,
           "source": {
@@ -86,6 +96,16 @@
         ]
       },
       "versions": [
+        {
+          "version": "0.1.2",
+          "publishTimestamp": 1798251938,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/AliceSync/dsh_reader_by_obscura",
+            "commit": "f7bb44f64dade57fb473478df64b298a22ac8dc0"
+          },
+          "engines": {}
+        },
         {
           "version": "0.1.1",
           "publishTimestamp": 1797676007,

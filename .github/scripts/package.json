@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "type": "module",
+  "name": "obscura-index-tools",
+  "version": "1.0.0",
+  "dependencies": {
+    "@deepseek-ai/dsh-plugin-market-index": "0.2.3-alpha.3",
+    "semver": "7.8.6"
+  }
+}

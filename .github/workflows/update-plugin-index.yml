@@ -1,0 +1,77 @@
+name: Update Plugin Index
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Preview changes without pushing
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: obscura-plugin-index-main
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.repository == 'AliceSync/dsh_search_by_obscura' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out Search
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Check out the public Reader repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: AliceSync/dsh_reader_by_obscura
+          ref: main
+          path: .index-reader
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Install the locked index validator and run tests
+        run: |
+          npm ci --prefix .github/scripts --ignore-scripts --no-fund --no-audit
+          node --test .github/scripts/check-update-plugin-index.mjs
+
+      - name: Validate both packages and show index changes
+        id: index
+        run: |
+          node .github/scripts/update-plugin-index.mjs .index-reader --write
+          git diff --check -- plugin-index.json
+          git diff -- plugin-index.json
+          if git diff --quiet -- plugin-index.json; then
+            echo "No new plugin versions."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit only the index
+        if: steps.index.outputs.changed == 'true' && !inputs.dry_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for repo in . .index-reader; do
+            remote=$(git -C "$repo" ls-remote --exit-code origin refs/heads/main | cut -f1)
+            if [[ "$remote" != "$(git -C "$repo" rev-parse HEAD)" ]]; then
+              echo "::error::A main branch moved. Run the workflow again."
+              exit 1
+            fi
+          done
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --only -m "Update Obscura plugin market index" -- plugin-index.json
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/main
