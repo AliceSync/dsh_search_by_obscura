@@ -36,6 +36,7 @@ window.__ModuleLoader__.load({
       recheck: 'Re-check',
       proxyTitle: 'Network and limits',
       proxy: 'HTTP / SOCKS proxy',
+      hostProxyHint: 'Leave blank to use the host proxy and bypass list. A plugin proxy overrides both, including for Obscura.',
       proxyHint: 'Empty = direct connection. Example: http://127.0.0.1:7890 or socks5h://127.0.0.1:1080.',
       maxResults: 'Results per search',
       perEngineLimit: 'Results fetched per engine',
@@ -99,6 +100,7 @@ window.__ModuleLoader__.load({
       recheck: '重新检测',
       proxyTitle: '网络与限额',
       proxy: 'HTTP / SOCKS 代理',
+      hostProxyHint: '留空遵循宿主的代理和直连列表。填写后，本插件及 Obscura 均使用指定代理，忽略宿主的直连列表。',
       proxyHint: '留空表示直连。示例：http://127.0.0.1:7890 或 socks5h://127.0.0.1:1080。',
       maxResults: '每次搜索返回条数',
       perEngineLimit: '每个引擎抓取条数',
@@ -395,6 +397,7 @@ window.__ModuleLoader__.load({
       }
 
       const status = state.status
+      const { restoreProvider, globalProxy } = status.policy || {}
       const obscura = status.obscura || { found: false, error: null, path: null, version: null }
 
       return h('div', { className: 'obsx-s-root' }, [
@@ -411,7 +414,7 @@ window.__ModuleLoader__.load({
           h('p', { key: 'hint', className: 'obsx-s-hint' }, t('providerHint', '')),
           h('div', { key: 'a', className: 'obsx-s-actions' }, [
             h('button', { key: 'use', className: 'obsx-s-btn obsx-s-btn-primary', disabled: switchState.busy, onClick: () => activate('obscura-search') }, t('useMine', 'Use Obscura search')),
-            h('button', { key: 'restore', className: 'obsx-s-btn', disabled: switchState.busy, onClick: () => activate('deepseek-search-api') }, t('restoreOfficial', 'Restore DeepSeek search')),
+            restoreProvider ? h('button', { key: 'restore', className: 'obsx-s-btn', disabled: switchState.busy, onClick: () => activate(restoreProvider) }, t('restoreOfficial', 'Restore DeepSeek search')) : null,
           ]),
           switchState.message === '' ? null : h('p', { key: 'm', className: 'obsx-s-status', 'data-tone': 'warn' }, switchState.message),
         ]),
@@ -425,7 +428,7 @@ window.__ModuleLoader__.load({
             : h('p', { key: 'e', className: 'obsx-s-hint' }, obscura.error || ''),
           h(LabeledRow, { key: 'p', label: t('obscuraPathLabel', 'Binary path'), }, h(TextInput, {
             value: config.obscuraPath,
-            placeholder: '/home/user/.local/bin/obscura',
+            placeholder: 'obscura',
             onChange: (value) => setField('obscuraPath', value),
           })),
           h('p', { key: 'ph', className: 'obsx-s-hint' }, t('obscuraPathHint', '')),
@@ -440,7 +443,7 @@ window.__ModuleLoader__.load({
             placeholder: 'http://127.0.0.1:7890',
             onChange: (value) => setField('proxy', value),
           })),
-          h('p', { key: 'proxHint', className: 'obsx-s-hint' }, t('proxyHint', '')),
+          h('p', { key: 'proxHint', className: 'obsx-s-hint' }, t(globalProxy ? 'hostProxyHint' : 'proxyHint', '')),
           h(LabeledRow, { key: 'max', label: t('maxResults', 'Results per search') }, h(NumberInput, {
             min: 1, max: 50, value: config.maxResults, onChange: (value) => setField('maxResults', value),
           })),

@@ -12,6 +12,7 @@
  * - 找不到二进制返回结构化失败（ok:false, stderr:'OBSCURA_NOT_FOUND'），不抛错。
  */
 
+import { CLEAR_PROXY_ENV } from './browser-route.js';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -175,8 +176,7 @@ function runProcess(command, args, options = {}) {
       ? Math.floor(options.maxBytes)
       : DEFAULT_MAX_BYTES;
   const signal = options.signal || null;
-  const env =
-    options.env && typeof options.env === 'object' ? { ...process.env, ...options.env } : process.env;
+  const env = { ...process.env, ...options.env, ...CLEAR_PROXY_ENV };
   const cwd = options.cwd;
 
   return new Promise((resolve) => {
@@ -341,15 +341,19 @@ function runProcess(command, args, options = {}) {
 /**
  * 把 ProcessResult 转成 obscuraFetch 的结构化结果。
  * @param {ProcessResult} result
+ * @param {string|null} [proxy]
  * @returns {{ok: boolean, code: number|null, output: string, stderr: string, elapsedMs: number, timedOut: boolean, truncated: boolean, aborted: boolean}}
  */
-function toFetchResult(result) {
+function toFetchResult(result, proxy) {
+  // CLI diagnostics may contain the full proxy argument, including credentials.
+  if (proxy && result.stderr) result.stderr = 'Obscura diagnostics suppressed for a proxied request';
+
   if (result.spawnError) {
     const code = result.spawnError.code;
     const stderr =
       code === 'ENOENT'
         ? OBSCURA_NOT_FOUND
-        : `SPAWN_ERROR: ${result.spawnError.message}`;
+        : 'SPAWN_ERROR: unable to start Obscura';
     return {
       ok: false,
       code: null,
@@ -506,7 +510,7 @@ export async function obscuraFetch(url, options = {}) {
       Number.isFinite(options.maxBytes) && options.maxBytes > 0 ? Math.floor(options.maxBytes) : DEFAULT_MAX_BYTES,
     env: options.env,
   });
-  return toFetchResult(result);
+  return toFetchResult(result, options.proxy);
 }
 
 /**
@@ -563,7 +567,7 @@ export async function obscuraEval(url, expression, options = {}) {
     env: options.env,
   });
   const raw = result.stdout;
-  const fetchResult = toFetchResult(result);
+  const fetchResult = toFetchResult(result, options.proxy);
   if (!fetchResult.ok) {
     return {
       ok: false,
@@ -598,7 +602,7 @@ export async function obscuraEval(url, expression, options = {}) {
     ok: parseError === null && !fetchResult.timedOut,
     value,
     raw,
-    stderr: parseError ? `${fetchResult.stderr}\nEVAL_JSON_PARSE_ERROR: ${parseError.message}`.trim() : fetchResult.stderr,
+    stderr: parseError ? `${fetchResult.stderr}\nEVAL_JSON_PARSE_ERROR`.trim() : fetchResult.stderr,
     code: fetchResult.code,
     elapsedMs: fetchResult.elapsedMs,
     timedOut: fetchResult.timedOut,

@@ -12,6 +12,8 @@
  *   不会设置 rejectUnauthorized:false。
  */
 
+import { resolveProxy } from '#host-policy';
+import { parseProxyURL } from './proxy-url.js';
 import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
@@ -209,44 +211,6 @@ function parseTargetUrl(rawUrl) {
   return url;
 }
 
-/**
- * @param {string|URL} proxy
- * @param {'http'|'https'|'socks5'|'socks5h'} scheme
- * @param {number} defaultPortValue
- * @returns {ProxyConfig}
- */
-function buildProxyConfig(proxy, scheme, defaultPortValue) {
-  const raw = typeof proxy === 'string' ? proxy.trim() : proxy.href;
-  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `http://${raw}`;
-  let url;
-  try {
-    url = new URL(withScheme);
-  } catch {
-    throw codedError('PROXY_ERROR', `Invalid proxy URL: ${raw}`);
-  }
-  const schemeName = scheme;
-  if (!PROXY_SCHEMES.has(schemeName)) {
-    throw codedError('PROXY_ERROR', `Unsupported proxy scheme "${schemeName}" in ${raw}`);
-  }
-  const host = stripBrackets(url.hostname);
-  if (!host) throw codedError('PROXY_ERROR', `Proxy URL has no host: ${raw}`);
-  const port = url.port ? Number(url.port) : defaultPortValue;
-  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
-    throw codedError('PROXY_ERROR', `Invalid proxy port: ${raw}`);
-  }
-  /** @type {ProxyConfig} */
-  const config = { scheme: schemeName, host, port };
-  if (url.username || url.password) {
-    config.auth = {
-      user: decodeURIComponent(url.username),
-      pass: decodeURIComponent(url.password),
-    };
-  }
-  return config;
-}
-
-const PROXY_SCHEMES = new Set(['http', 'https', 'socks5', 'socks5h']);
-
 // ---------------------------------------------------------------------------
 // 选项归一化
 // ---------------------------------------------------------------------------
@@ -317,6 +281,8 @@ function buildBaseHeaders(opts) {
   };
   for (const [key, value] of Object.entries(opts.headers)) {
     if (value === undefined || value === null) continue;
+    // Only the selected transport may attach the proxy's credentials.
+    if (key.toLowerCase() === 'proxy-authorization') continue;
     headers[key.toLowerCase()] = Array.isArray(value) ? value.map(String) : String(value);
   }
   return headers;
@@ -395,17 +361,15 @@ function createScope(parentState) {
  * @returns {ProxyConfig|null}
  */
 export function normalizeProxy(proxy) {
-  if (proxy === undefined || proxy === null) return null;
-  if (typeof proxy !== 'string' && !(proxy instanceof URL)) {
-    throw codedError('PROXY_ERROR', `Proxy must be a string or URL, got ${typeof proxy}`);
+  const url = parseProxyURL(proxy, true);
+  if (!url) return null;
+  const scheme = url.protocol.slice(0, -1);
+  const port = Number(url.port) || (scheme === 'https' ? 443 : scheme === 'http' ? 80 : 1080);
+  const config = { scheme, host: stripBrackets(url.hostname), port };
+  if (url.username || url.password) {
+    config.auth = { user: decodeURIComponent(url.username), pass: decodeURIComponent(url.password) };
   }
-  const raw = typeof proxy === 'string' ? proxy.trim() : proxy.href;
-  if (!raw) return null;
-  const match = /^([a-z][a-z0-9+.-]*):\/\//i.exec(raw);
-  const schemeText = (match ? match[1] : 'http').toLowerCase();
-  const scheme = schemeText === 'socks' ? 'socks5' : schemeText;
-  const defaultPortValue = scheme === 'https' ? 443 : scheme === 'http' ? 80 : 1080;
-  return buildProxyConfig(proxy, scheme, defaultPortValue);
+  return config;
 }
 
 // ---------------------------------------------------------------------------
@@ -429,12 +393,11 @@ function waitForConnect(socket) {
       cleanup();
       resolve();
     };
-    /** @param {Error} err */
-    const onError = (err) => {
+    const onError = () => {
       if (settled) return;
       settled = true;
       cleanup();
-      reject(codedError('PROXY_ERROR', `Cannot connect to proxy ${socket.remoteAddress || ''}: ${err.message}`, { cause: err }));
+      reject(codedError('PROXY_ERROR', 'Cannot connect to proxy'));
     };
     socket.once('connect', onConnect);
     socket.once('error', onError);
@@ -501,11 +464,7 @@ class SocketReader {
       }
       if (this.error) {
         this.pending.shift();
-        waiter.reject(
-          codedError('PROXY_ERROR', `Proxy connection failed during handshake: ${this.error.message}`, {
-            cause: this.error,
-          })
-        );
+        waiter.reject(codedError('PROXY_ERROR', 'Proxy connection failed during handshake'));
         continue;
       }
       if (this.ended) {
@@ -586,8 +545,8 @@ function httpConnect(proxy, target, cfg, scope) {
 
     try {
       req = proxyModule.request(options);
-    } catch (err) {
-      return done(codedError('PROXY_ERROR', `Cannot create CONNECT request to proxy: ${err.message}`, { cause: err }));
+    } catch {
+      return done(codedError('PROXY_ERROR', 'Cannot create CONNECT request to proxy'));
     }
     scope.add(() => {
       if (!succeeded && req) {
@@ -639,13 +598,9 @@ function httpConnect(proxy, target, cfg, scope) {
 
     req.on('error', (err) => {
       if (isTlsError(err)) {
-        done(codedError('TLS_ERROR', `TLS error connecting to proxy ${proxy.host}:${proxy.port}: ${err.message}`, { cause: err }));
+        done(codedError('TLS_ERROR', 'Proxy TLS handshake failed'));
       } else {
-        done(
-          codedError('PROXY_ERROR', `Cannot connect to proxy ${proxy.host}:${proxy.port}: ${err.message}`, {
-            cause: err,
-          })
-        );
+        done(codedError('PROXY_ERROR', 'Cannot connect to proxy'));
       }
     });
 
@@ -984,13 +939,14 @@ function mapRequestError(err, route) {
   if (err && typeof err.code === 'string' && ERROR_CODES.includes(err.code)) return err;
   const code = String((err && err.code) || '');
   if (isTlsError(err)) {
+    if (route.viaProxy) return codedError('TLS_ERROR', 'Proxy TLS handshake failed');
     return codedError('TLS_ERROR', `TLS error: ${err.message}`, { cause: err });
   }
   if (code === 'ETIMEDOUT') {
     return codedError('TIMEOUT', `Connection timed out: ${route.url}`, { cause: err });
   }
   if (route.viaProxy) {
-    return codedError('PROXY_ERROR', `Proxy request failed: ${err.message}`, { cause: err });
+    return codedError('PROXY_ERROR', 'Proxy request failed');
   }
   return codedError('NETWORK_ERROR', `Network error for ${route.url}: ${err.message}`, { cause: err });
 }
@@ -1400,7 +1356,7 @@ export async function fetchBytes(url, options = {}) {
   const start = Date.now();
   const opts = normalizeOptions(options);
   const target = parseTargetUrl(url);
-  const proxy = normalizeProxy(opts.proxy);
+  const explicitProxy = normalizeProxy(opts.proxy);
   const baseHeaders = buildBaseHeaders(opts);
   let method = opts.method;
   let body = toBodyBuffer(opts.body);
@@ -1470,6 +1426,9 @@ export async function fetchBytes(url, options = {}) {
       let redirects = 0;
 
       for (;;) {
+        // A plugin proxy owns the whole chain. Otherwise the host routes each hop.
+        const proxy = explicitProxy ?? normalizeProxy(await resolveProxy(currentUrl));
+        if (settled) return;
         const response = await requestOnce(
           currentUrl,
           {

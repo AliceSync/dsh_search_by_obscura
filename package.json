@@ -1,6 +1,10 @@
 {
   "name": "dsh-obscura-search",
-  "version": "0.1.1",
+  "version": "0.1.2",
+  "obscuraHostPolicy": 1,
+  "imports": {
+    "#host-policy": "./src/host-standard.js"
+  },
   "description": "Multi-engine web search for the DeepSeek Harness with an Obscura fallback, proxy support and a Web control panel.",
   "type": "module",
   "license": "MIT",

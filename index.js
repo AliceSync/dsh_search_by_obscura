@@ -38,7 +38,6 @@ export function apply(ctx, rawConfig) {
   ctx.effect(() => ctx.web.registerSearchProvider(provider), 'obscura-search: provider')
 
   const webServer = ctx.get('webServer')
-  const connection = ctx.get('connection')
   const editor = ctx.get('configEditor')
   if (webServer === undefined || editor === undefined) {
     ctx.logger?.warn?.('[obscura-search] control panel disabled: webServer/configEditor unavailable')
@@ -50,7 +49,6 @@ export function apply(ctx, rawConfig) {
       registerControlRoutes({
         ctx,
         webServer,
-        connection,
         editor,
         getConfig: () => state.config,
         setConfig: (next) => {

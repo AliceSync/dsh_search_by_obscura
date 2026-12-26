@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-DeepSeek Harness 插件：用 7 个搜索引擎搜索网页，某个引擎要求人机验证时回退到 [Obscura](https://github.com/h4ckf0r0day/obscura) 无头浏览器。优先直连，并走你配置的代理。
+DeepSeek Harness 插件：用 7 个搜索引擎搜索网页，某个引擎要求人机验证时回退到 [Obscura](https://github.com/h4ckf0r0day/obscura) 无头浏览器。优先通过 HTTP 请求页面，代理设置也适用于 Obscura。
 
 ## 功能
 
@@ -63,15 +63,19 @@ dsh plugin add /absolute/path/to/dsh-obscura-search
 
 打开 **Plugins → dsh-obscura-search** 查看 bundle 页面上的配置区，或该行的 **Configure** 页。插件自身配置按约定位于 Plugins 页面，而不是 Settings。
 
-面板可配置代理、启用引擎、返回条数、策略与时间预算，检测 Obscura 二进制，并运行 **测试搜索**。**Use Obscura search** 通过 Harness 的 `web` 设置表单写入 `web.searchProvider`（与官方 Web search 页面同一机制）；**Restore DeepSeek search** 写回 `deepseek-search-api`。
+面板可配置代理、启用引擎、返回条数、策略与时间预算，检测 Obscura 二进制，并运行 **测试搜索**。**Use Obscura search** 通过 Harness 的 `web` 设置表单写入 `web.searchProvider`（与官方 Web search 页面同一机制）。宿主提供官方服务时，**Restore DeepSeek search** 写回 `deepseek-search-api`。
 
 默认不选择搜索引擎。勾选并保存后，每个选中的引擎都会收到搜索词。取消全部勾选并保存即可停用搜索。原有配置中已选中的引擎继续生效。
 
 ## 配置项
 
+标准 DSH 上，代理留空时插件直连。在提供全局代理的发行版中，留空时遵循宿主代理和直连列表。填写插件代理后，HTTP 请求和 Obscura 都使用该代理，包括重定向时的请求，忽略宿主直连列表。
+
+代理地址示例为 `http://127.0.0.1:7890` 或 `socks5h://127.0.0.1:1080`。端口范围为 1–65535，不支持路径、查询串或片段。Obscura 子进程会清空代理环境变量。显式代理通过 `--proxy` 传入，含凭据的地址可能被有权查看进程参数的用户看到。
+
 | 字段 | 默认值 | 含义 |
 | --- | --- | --- |
-| `proxy` | 空 | 直连与 Obscura 使用的 HTTP/HTTPS/SOCKS 代理；空=直连。 |
+| `proxy` | 空 | 可选的 HTTP、HTTPS、SOCKS5 或 SOCKS5H 代理地址。 |
 | `engines` | `[]` | 启用的引擎及合并顺序。 |
 | `maxResults` | `10` | 每次搜索返回条数（1–50）。 |
 | `perEngineLimit` | `8` | 每个引擎请求条数（1–20）。 |

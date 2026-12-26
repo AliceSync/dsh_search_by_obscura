@@ -5,7 +5,7 @@
  * 超时 SIGTERM→SIGKILL、abort、stdout 截断、结构化失败、eval JSON 解析。
  */
 
-import test, { before, after } from 'node:test';
+import test, { before, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -42,6 +42,13 @@ const CLEAN_ENV = () => ({
 });
 
 before(() => {
+  // A real system installation must never run during a missing-binary test.
+  const stat = fs.statSync;
+  const systemPaths = DEFAULT_OBSCURA_CANDIDATES.filter(path.isAbsolute).map(name => path.resolve(name));
+  mock.method(fs, 'statSync', (file, ...args) => {
+    if (systemPaths.includes(file)) throw Object.assign(new Error('missing in test'), { code: 'ENOENT' });
+    return stat(file, ...args);
+  });
   tmpRoot = makeTempDir('obscura-cli-test-');
   binDir = path.join(tmpRoot, 'bin');
   emptyDir = path.join(tmpRoot, 'empty');
@@ -90,6 +97,7 @@ before(() => {
 });
 
 after(() => {
+  mock.restoreAll();
   try {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   } catch {
@@ -424,4 +432,17 @@ test('obscuraEval：超时返回 timedOut 且不解析 JSON', async () => {
   });
   assert.equal(result.ok, false);
   assert.equal(result.timedOut, true);
+});
+
+test('browser cannot inherit proxy environment or expose credentials in stderr', async () => {
+  const proxy = 'http://private:secret@host.invalid:8000';
+  const path = createFakeObscura(binDir, [
+    "const names = ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY'];",
+    "process.stdout.write(JSON.stringify(names.flatMap(k => [process.env[k], process.env[k.toLowerCase()]])));",
+    "process.stderr.write(process.argv.join(' '));",
+    "process.exitCode = 1;",
+  ].join('\n'), 'echo-proxy');
+  const result = await obscuraFetch('https://test.invalid', { path, proxy, env: { http_proxy: 'other', NO_PROXY: '*' } });
+  assert.deepEqual(JSON.parse(result.output), Array(8).fill(''));
+  assert.doesNotMatch(result.stderr, /private|secret|host\.invalid/);
 });

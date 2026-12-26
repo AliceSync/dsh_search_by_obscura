@@ -17,6 +17,7 @@
  * 零依赖（只 import 上述本地模块与 node: 之外的相对模块）；无顶层副作用。
  */
 
+import { withBrowserRoute } from './browser-route.js';
 import { fetchText } from './proxy-fetch.js';
 import { obscuraEval, obscuraFetch, resolveObscuraPath } from './obscura.js';
 import { ENGINE_IDS, selectEngines } from './engines.js';
@@ -542,7 +543,6 @@ async function attemptObscuraUnlocked(engine, query, limit, cfg, signal) {
     : undefined;
   const baseOptions = {
     path: cfg.obscura.path || undefined,
-    proxy: cfg.proxy || undefined,
     stealth: cfg.obscura.stealth !== false,
     timeoutSeconds,
     waitUntil,
@@ -551,8 +551,14 @@ async function attemptObscuraUnlocked(engine, query, limit, cfg, signal) {
     signal,
   };
 
+  return withBrowserRoute(url, cfg.proxy, (transport) =>
+    runBrowserAttempts(engine, url, limit, cfg, started, { ...baseOptions, ...transport }));
+}
+
+async function runBrowserAttempts(engine, url, limit, cfg, started, baseOptions) {
+  const { signal, timeoutSeconds } = baseOptions;
   const errors = [];
-  const evalExpr = engineObscura.evalExpr;
+  const evalExpr = engine.obscura?.evalExpr;
   if (evalExpr) {
     try {
       const evaluated = await cfg.deps.obscuraEval(url, evalExpr, baseOptions);

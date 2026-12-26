@@ -2,7 +2,7 @@
 
 English | [中文](README.zh.md)
 
-A DeepSeek Harness plugin that searches the web with seven engines and falls back to the [Obscura](https://github.com/h4ckf0r0day/obscura) headless browser when an engine asks for human verification. Direct HTTP runs first, through your configured proxy.
+A DeepSeek Harness plugin that searches the web with seven engines and falls back to the [Obscura](https://github.com/h4ckf0r0day/obscura) headless browser when an engine asks for human verification. The HTTP client and Obscura share the proxy setting.
 
 ## Features
 
@@ -63,15 +63,19 @@ The tarball is the `npm pack` package, not a source ZIP; the workflow verifies i
 
 Open **Plugins → dsh-obscura-search** for the configuration section on the bundle page, or the row's **Configure** page. A plugin's own configuration belongs on the Plugins page, not in Settings.
 
-The panel configures the proxy, enabled engines, result counts, strategy and time budget, checks the Obscura binary, and runs a live **Test search**. **Use Obscura search** writes `web.searchProvider` through the Harness `web` settings form (the same control the official Web search page uses); **Restore DeepSeek search** writes `deepseek-search-api` back.
+The panel configures the proxy, enabled engines, result counts, strategy and time budget, checks the Obscura binary, and runs a live **Test search**. **Use Obscura search** writes `web.searchProvider` through the Harness `web` settings form (the same control the official Web search page uses). When the host offers the official provider, **Restore DeepSeek search** writes `deepseek-search-api` back.
 
 No engine is selected by default. Select engines and save to enable search. Each selected engine receives the search query. Clear all selections and save to disable search. Existing saved selections are retained.
 
 ## Configuration
 
+Leave the proxy blank for direct access on standard DSH. On distributions with a global proxy, a blank field follows the host proxy and bypass list. An explicit plugin proxy overrides both for HTTP and Obscura, including redirects.
+
+For example, enter `http://127.0.0.1:7890` or `socks5h://127.0.0.1:1080`. Ports must be in the range 1–65535. Omit paths, queries and fragments. Obscura receives an explicit proxy via `--proxy` and starts with cleared proxy environment variables. Users who can inspect process arguments may see credentials in the URL.
+
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `proxy` | *(empty)* | HTTP/HTTPS/SOCKS proxy for direct requests and Obscura; empty = direct. |
+| `proxy` | *(empty)* | Optional HTTP, HTTPS, SOCKS5 or SOCKS5H endpoint. |
 | `engines` | `[]` | Enabled engines, in merge order. |
 | `maxResults` | `10` | Results returned per search (1–50). |
 | `perEngineLimit` | `8` | Results requested from each engine (1–20). |

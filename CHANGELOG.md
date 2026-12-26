@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- Read panel capabilities and host routing through the package's private host policy adapter. Standard DSH keeps its owner checks, older host support and provider restore action.
+- Give an explicit plugin proxy priority for HTTP and Obscura. A blank field uses direct access on standard DSH and the host's routing policy on distributions that provide one.
+- Validate proxy endpoints before saving. Clear inherited browser proxy variables and keep proxy credentials out of error messages.
+
 ## 0.1.1
 
 - Load the Plugins panel and the web configuration service before registering controls.

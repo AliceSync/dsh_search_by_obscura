@@ -1,11 +1,8 @@
 /**
  * Same-origin JSON control API for the search provider's Web panel.
- *
- * The routes are guarded by the Host connection trust fence (the same fence the
- * shipped open-in-app routes use), accept bounded JSON request bodies, and
- * persist configuration only through `ctx.configEditor` — never by editing the
- * profile patch by hand.
+ * The host policy protects the control routes. Only configEditor persists changes.
  */
+import { authorizeControl, panelPolicy } from '#host-policy'
 import { ENGINE_LABELS, normalizeConfig, validateConfig, ENGINE_IDS, DEFAULTS } from './config.js'
 import { resolveObscuraPath, obscuraVersion } from './obscura.js'
 
@@ -64,36 +61,18 @@ async function readJsonObject(req) {
   return { ok: true, value }
 }
 
-/** Current servers always pass a third argument, even when the peer is missing.
- * Only an older two-argument server may use the legacy trust check.
- */
-function authorized(connection, args) {
-  const [req, res, peer] = args
-  if (args.length === 2 && typeof connection?.requestRejection === 'function') {
-    const rejection = connection.requestRejection(req)
-    if (rejection == null || rejection === false) return true
-    res.statusCode = Number.isInteger(rejection) && rejection >= 400 && rejection < 600 ? rejection : 403
-    res.end()
-    return false
-  }
-  if (peer?.principal?.kind === 'owner') return true
-  sendJson(res, 403, { ok: false, message: 'owner access required' })
-  return false
-}
-
 /**
  * Register every control route; returns one disposer for the whole set.
  * @param {object} deps
  * @param {import('@deepseek-ai/cordis').Context} deps.ctx
  * @param {object} deps.webServer
- * @param {object} [deps.connection] Older hosts only.
  * @param {object} deps.editor
  * @param {() => object} deps.getConfig
  * @param {(config: object) => void} deps.setConfig
  * @param {(query: string, overrides: object, signal: AbortSignal) => Promise<object>} deps.runProbe
  * @returns {() => void}
  */
-export function registerControlRoutes({ ctx, webServer, connection, editor, getConfig, setConfig, runProbe }) {
+export function registerControlRoutes({ ctx, webServer, editor, getConfig, setConfig, runProbe }) {
   const disposers = []
   const selfEntry = () => ctx.fiber?.entry
   let statusCache = { at: 0, value: undefined }
@@ -135,6 +114,7 @@ export function registerControlRoutes({ ctx, webServer, connection, editor, getC
     sendJson(res, 200, {
       ok: true,
       config,
+      policy: panelPolicy('search'),
       defaults: DEFAULTS,
       engines: ENGINE_IDS.map((id) => ({ id, label: ENGINE_LABELS[id] })),
       obscura: await obscuraStatus(),
@@ -164,10 +144,10 @@ export function registerControlRoutes({ ctx, webServer, connection, editor, getC
     if (entry === undefined) return sendJson(res, 409, { ok: false, message: 'plugin entry unavailable; reload the plugin' })
     try {
       await editor.edit(entry, (current) => ({ ...normalizeConfig(current), ...check.config }))
-    } catch (cause) {
+    } catch {
       return sendJson(res, 409, {
         ok: false,
-        message: `configuration was refused: ${cause instanceof Error ? cause.message : String(cause)}`,
+        message: 'Configuration was refused. Check that the profile is writable.',
       })
     }
     setConfig(check.config)
@@ -237,7 +217,9 @@ export function registerControlRoutes({ ctx, webServer, connection, editor, getC
     disposers.push(webServer.register({
       ...route,
       handler: (...args) => {
-        if (authorized(connection, args)) return route.handler(args[0], args[1])
+        const decision = authorizeControl(ctx, args)
+        if (decision !== true) return sendJson(args[1], decision, { ok: false, message: 'owner access required' })
+        return route.handler(args[0], args[1])
       },
     }))
   }
